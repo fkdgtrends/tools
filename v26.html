@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Ad-Ops Matrix Elite v25 | 実務特化・同期コピー版</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb; --primary-hover: #1d4ed8;
+            --secondary: #64748b; --success: #059669;
+            --danger: #dc2626; --warning: #d97706;
+            --bg: #f1f5f9; --card: #ffffff; --border: #cbd5e1;
+            --text-main: #0f172a; --text-sub: #475569;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Noto Sans JP', sans-serif; margin: 0; background-color: var(--bg); color: var(--text-main); font-size: 12.5px; line-height: 1.4; overflow: hidden; height: 100vh; }
+
+        /* Dashboard */
+        #view-list { padding: 40px 20px; overflow-y: auto; height: 100vh; }
+        .dash-container { max-width: 1200px; margin: 0 auto; }
+        .dash-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+        .account-table { width: 100%; border-collapse: collapse; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .account-table th { background: #1e293b; color: white; text-align: left; padding: 15px; font-size: 12px; }
+        .account-table td { padding: 15px; border-bottom: 1px solid #f1f5f9; cursor: pointer; }
+        
+        /* Editor Wrapper */
+        #view-editor { display: none; height: 100vh; flex-direction: column; }
+        .app-header { background: #0f172a; color: white; padding: 8px 20px; display: flex; justify-content: space-between; align-items: center; height: 50px; flex-shrink: 0; }
+        .header-fields { display: flex; align-items: center; gap: 8px; flex-grow: 1; }
+        .header-input { background: #1e293b; border: 1px solid #334155; color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; }
+
+        .nav-tabs-top { display: flex; background: #0f172a; padding: 0 20px; height: 40px; flex-shrink: 0; }
+        .tab-btn-top { padding: 0 25px; border: none; background: none; color: #94a3b8; cursor: pointer; font-weight: bold; border-bottom: 3px solid transparent; font-size: 13px; line-height: 40px; }
+        .tab-btn-top.active { color: white; border-bottom-color: var(--primary); background: rgba(255,255,255,0.05); }
+
+        .top-tab-panel { display: none; flex-grow: 1; overflow: hidden; }
+        .top-tab-panel.active { display: flex; flex-direction: column; }
+
+        .editor-layout { display: grid; grid-template-columns: 280px 1fr; gap: 12px; padding: 12px; flex-grow: 1; overflow: hidden; }
+        .sidebar { background: var(--card); border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; }
+        .sidebar-pf-box { padding: 12px; border-bottom: 1px solid var(--border); background: #f8fafc; }
+        .sidebar-scroll { overflow-y: auto; flex-grow: 1; }
+        
+        .cp-title { padding: 8px 10px; font-size: 11px; font-weight: bold; background: #f1f5f9; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; }
+        .ag-item { padding: 6px 10px 6px 20px; cursor: pointer; font-size: 11.5px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; }
+        .ad-item { padding: 4px 10px 4px 35px; cursor: pointer; font-size: 11px; color: var(--text-sub); border-bottom: 1px dotted #eee; display: flex; justify-content: space-between; }
+        .active-node { background: #eff6ff !important; color: var(--primary); font-weight: bold; border-right: 4px solid var(--primary); }
+        .row-action-btn { opacity: 0; color: #94a3b8; border: none; background: none; cursor: pointer; }
+        div:hover > .row-action-btn { opacity: 1; }
+
+        .main-content-inner { display: flex; flex-direction: column; height: 100%; background: #fff; border-radius: 8px; border: 1px solid var(--border); overflow: hidden; }
+        .nav-tabs-sub { display: flex; background: #fff; border-bottom: 1px solid var(--border); height: 40px; flex-shrink: 0; }
+        .tab-btn-sub { padding: 0 15px; border: none; background: none; color: var(--text-sub); cursor: pointer; border-bottom: 2px solid transparent; font-size: 11.5px; font-weight: bold; line-height: 40px; }
+        .tab-btn-sub.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+        .panel-scroll { flex-grow: 1; overflow-y: auto; padding: 15px; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 15px; margin-bottom: 15px; position: relative; }
+        .card-header { font-size: 12px; font-weight: bold; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 5px; }
+        
+        .grid-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 10px; }
+        label { display: block; font-size: 10px; font-weight: bold; color: var(--text-sub); margin-bottom: 3px; }
+        input, textarea, select { width: 100%; padding: 6px 10px; border: 1px solid var(--border); border-radius: 4px; font-family: inherit; font-size: 11.5px; }
+        
+        /* RSA & UI elements */
+        .rsa-grid { display: grid; grid-template-columns: 1fr 65px 60px; gap: 5px; margin-bottom: 4px; align-items: center; }
+        .char-badge { font-size: 10px; font-weight: bold; text-align: right; font-family: monospace; }
+        .over { color: var(--danger); font-weight: bold; } .ok { color: var(--success); }
+        .meta-main-text { height: 180px !important; margin-bottom: 10px; width: 100%; }
+        .pf-check-group { display: flex; gap: 10px; flex-wrap: wrap; padding: 5px 0; }
+        .pf-check-item { display: flex; align-items: center; gap: 4px; font-size: 11px; cursor: pointer; }
+        .ext-item { border: 1px solid #edf2f7; padding: 10px; border-radius: 6px; margin-bottom: 10px; background: #fcfcfc; }
+
+        .editor-action-bar { height: 50px; background: #1e293b; color: white; display: flex; align-items: center; justify-content: flex-end; padding: 0 20px; gap: 10px; flex-shrink: 0; }
+        .btn { padding: 6px 14px; border-radius: 4px; font-weight: bold; cursor: pointer; border: none; font-size: 11px; display: inline-flex; align-items: center; gap: 4px; transition: 0.1s; }
+        .btn-sync-sm { padding: 2px 8px; font-size: 10px; background: var(--warning); color: white; border-radius: 4px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-outline-light { background: transparent; border: 1px solid #475569; color: #cbd5e1; }
+        .badge { background: #e17055; color: white; padding: 1px 6px; border-radius: 10px; font-size: 10px; }
+
+        #sync-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 3000; align-items: center; justify-content: center; }
+        .modal-body { background: white; padding: 20px; border-radius: 12px; width: 500px; max-height: 80vh; display: flex; flex-direction: column; }
+        .modal-list { overflow-y: auto; flex-grow: 1; margin: 15px 0; border: 1px solid #ddd; border-radius: 6px; }
+    </style>
+</head>
+<body>
+
+<div id="view-list">
+    <div class="dash-container">
+        <div class="dash-header">
+            <h1 style="font-size: 1.5rem; margin:0;">📁 広告構成案マネージャー v25.0</h1>
+            <button class="btn btn-primary" onclick="createNewProject()">＋ 新規案件作成</button>
+        </div>
+        <table class="account-table">
+            <thead>
+                <tr><th style="width:250px;">クライアント名</th><th style="width:150px;">作成者</th><th>案件メモ</th><th style="width:180px;">最終更新日</th><th style="width: 100px; text-align:center;">操作</th></tr>
+            </thead>
+            <tbody id="project-list-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="view-editor">
+    <div class="app-header">
+        <div class="header-fields">
+            <button class="btn btn-outline-light btn-sm" onclick="backToList()">← 一覧</button>
+            <input type="text" id="client-name" class="header-input" style="width:160px;" placeholder="クライアント名" oninput="saveAll()">
+            <input type="text" id="creator-name" class="header-input" style="width:80px;" placeholder="作成者" oninput="saveAll()">
+            <input type="text" id="project-memo-header" class="header-input" style="width:350px;" placeholder="一覧用メモ" oninput="saveAll()">
+        </div>
+        <div style="font-size:10px; color:#94a3b8;">自動保存中</div>
+    </div>
+
+    <nav class="nav-tabs-top">
+        <button class="tab-btn-top active" id="btn-top-client" onclick="switchTopTab('client')">クライアント設定</button>
+        <button class="tab-btn-top" id="btn-top-builder" onclick="switchTopTab('builder')">構成案ビルダー</button>
+    </nav>
+
+    <div id="panel-top-client" class="top-tab-panel active">
+        <div class="panel-scroll">
+            <div class="dash-container">
+                <div class="card">
+                    <div class="card-header">配信媒体の有効化 ＆ スケジュール</div>
+                    <table style="width:100%; border-collapse:collapse; margin-bottom:15px;">
+                        <thead><tr style="text-align:left; border-bottom:1px solid #ddd; font-size:11px; color:#666;"><th>媒体名</th><th>配信開始日</th><th>入稿〆切</th><th style="text-align:center;">有効化</th></tr></thead>
+                        <tbody id="media-management-body"></tbody>
+                    </table>
+                </div>
+                <div class="card"><div class="card-header">案件全体・共通備考</div><textarea id="project-memo-large" style="height:250px;" oninput="saveAll()"></textarea></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="panel-top-builder" class="top-tab-panel">
+        <div class="editor-layout">
+            <div class="sidebar">
+                <div class="sidebar-pf-box"><label style="font-size:9px;">媒体選択</label><select id="sidebar-pf-select" onchange="changePF(this.value)"></select></div>
+                <div style="padding:10px; border-bottom:1px solid #eee;"><button class="btn btn-primary btn-sm" style="width:100%" id="btn-add-node" onclick="addAgSet()">＋ 広告グループを追加</button></div>
+                <div id="sidebar-tree" class="sidebar-scroll"></div>
+            </div>
+            <div class="main-content-inner">
+                <nav class="nav-tabs-sub">
+                    <button class="tab-btn-sub active" id="btn-sub-dist" onclick="switchSubTab('dist')">配信設定</button>
+                    <button class="tab-btn-sub" id="btn-sub-kw" onclick="switchSubTab('kw')">キーワード設計</button>
+                    <button class="tab-btn-sub" id="btn-sub-ad" onclick="switchSubTab('ad')">広告文作成</button>
+                    <button class="tab-btn-sub" id="btn-sub-ext" onclick="switchSubTab('ext')">オプション・除外KW</button>
+                </nav>
+                <div class="panel-scroll" id="builder-main-ui"></div>
+            </div>
+        </div>
+        <div class="editor-action-bar" id="editor-action-bar"></div>
+    </div>
+</div>
+
+<div id="sync-modal">
+    <div class="modal-body">
+        <h3 id="modal-title" style="margin:0 0 5px 0; font-size:14px;">同期</h3>
+        <div class="modal-list" id="modal-target-list"></div>
+        <div style="display:flex; justify-content:flex-end; gap:10px;"><button class="btn btn-outline" onclick="closeModal()">キャンセル</button><button class="btn btn-primary" id="modal-exec-btn">実行</button></div>
+    </div>
+</div>
+
+<script>
+    const PF_MASTER = {
+        googleSearch: { name:'Google 検索', type:'search', agLabel:'広告グループ', hasEditor:true, ageType:'preset', cpLevelIncome: true },
+        yahooSearch: { name:'Yahoo! 検索', type:'search', agLabel:'広告グループ', hasEditor:true, ageType:'preset', cpLevelIncome: false },
+        meta: { name:'Meta (FB/IG)', type:'sns', agLabel:'広告セット', hasEditor:false, ageType:'free', cpLevelIncome: false }
+    };
+    const GOOGLE_AGES = ["18-24", "25-34", "35-44", "45-54", "55-64", "65+", "不明"];
+    const GOOGLE_INCOMES = ["10%以内", "11-20%", "21-30%", "31-40%", "41-50%", "50%以下", "不明"];
+    const META_OBJECTIVES = ["売上", "リード", "トラフィック", "エンゲージメント", "認知度"];
+    const SNIPPET_HEADERS = ["サービス", "ブランド", "コース", "タイプ", "周辺地域", "設備"];
+
+    const STORAGE_KEY = 'ad_ops_matrix_v25';
+    let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { projects: [], apiKey: '' };
+    let curIdx = -1, curPF = 'googleSearch', curAgId = null, curAdId = null, curSubTab = 'dist';
+
+    // --- Core Logic ---
+    function renderProjectList() {
+        const tbody = document.getElementById('project-list-body'); tbody.innerHTML = '';
+        appData.projects.forEach((p, i) => {
+            tbody.innerHTML += `<tr onclick="openProject(${i})"><td><b>${p.client}</b></td><td>${p.creator||'-'}</td><td>${p.memo||''}</td><td>${p.updated}</td>
+            <td style="text-align:center;"><button class="btn btn-outline btn-sm" onclick="duplicateProject(${i}, event)">📋</button><button class="btn btn-outline btn-sm" style="color:red" onclick="deleteProject(${i}, event)">🗑</button></td></tr>`;
+        });
+    }
+    function createNewProject() {
+        const p = { id:Date.now(), client:'新規案件', creator:'', memo:'', memoLarge:'', updated:new Date().toLocaleString(), enabled:['googleSearch'], mediaStatus:{}, data: { googleSearch:[createAG('googleSearch')], yahooSearch:[], meta:[createAdSet('meta')] } };
+        appData.projects.unshift(p); openProject(0);
+    }
+    function createAG(pf) { 
+        return { 
+            id:Date.now(), campName:'Campaign_01', agName:PF_MASTER[pf].agLabel+'_01', 
+            dist:{budget:'', biddingCP:'', biddingAG:'', region:'', age:'', gender:'', income:'', remarks:''}, 
+            kw:{matrix:{a:'',b:'',c:'',type:'phrase'}, final:''}, 
+            ad:{url:'', p1:'', p2:'', track:'', param:'', h:Array(15).fill().map(()=>({t:'',p:''})), d:Array(4).fill().map(()=>({t:'',p:''})), remarks:''},
+            ext:{ sitelinks:[{t:'',d1:'',d2:'',u:''}], snippets:[{h:'サービス',v:''}], callouts:[{t:''}], negAI:'' }
+        }; 
+    }
+    function createAdSet(pf) { return { id:Date.now(), campName:'Campaign_01', agName:'広告セット_01', dist:{budget:'', budgetType:'広告グループ単位', objective:'売上', region:'', age:'', gender:'', interests:'', platforms:['Facebook', 'Instagram'], remarks:''}, ads:[createAd()] }; }
+    function createAd() { return { id:Date.now(), adName:'広告_01', url:'', cta:'詳細はこちら', metaPrimary:Array(3).fill().map(()=>({t:''})), metaHeadlines:Array(5).fill().map(()=>({t:''})), creativeRemarks:'' }; }
+
+    function openProject(idx) {
+        curIdx = idx; const p = appData.projects[idx]; curPF = p.enabled[0] || 'googleSearch'; curAgId = (p.data[curPF] && p.data[curPF].length) ? p.data[curPF][0].id : null;
+        if(curPF === 'meta' && curAgId) curAdId = p.data[curPF].find(x=>x.id===curAgId).ads[0].id;
+        document.getElementById('view-list').style.display = 'none'; document.getElementById('view-editor').style.display = 'flex'; switchTopTab('client');
+    }
+
+    function switchTopTab(t) {
+        document.querySelectorAll('.tab-btn-top').forEach(b => b.classList.toggle('active', b.id === `btn-top-${t}`));
+        document.querySelectorAll('.top-tab-panel').forEach(p => p.classList.toggle('active', p.id === `panel-top-${t}`));
+        if(t === 'builder') { renderPFSelect(); renderSidebar(); renderEditor(); } else renderClientUI();
+    }
+    function switchSubTab(t) { curSubTab = t; renderEditor(); }
+    function changePF(v) { 
+        curPF = v; const p = appData.projects[curIdx]; if(!p.data[curPF] || !p.data[curPF].length) p.data[curPF] = [curPF==='meta'?createAdSet('meta'):createAG(curPF)];
+        curAgId = p.data[curPF][0].id; if(curPF === 'meta') curAdId = p.data[curPF][0].ads[0].id;
+        renderSidebar(); renderEditor();
+    }
+
+    function renderPFSelect() { const sel = document.getElementById('sidebar-pf-select'); sel.innerHTML = ''; appData.projects[curIdx].enabled.forEach(k => { sel.innerHTML += `<option value="${k}" ${curPF===k?'selected':''}>${PF_MASTER[k].name}</option>`; }); }
+    function renderSidebar() {
+        const tree = document.getElementById('sidebar-tree'); tree.innerHTML = ''; const ags = appData.projects[curIdx].data[curPF]; if(!ags) return;
+        const grouped = ags.reduce((acc, obj) => { (acc[obj.campName] = acc[obj.campName] || []).push(obj); return acc; }, {});
+        document.getElementById('btn-add-node').innerText = `＋ ${PF_MASTER[curPF].agLabel}を追加`;
+        Object.keys(grouped).forEach(cp => {
+            const div = document.createElement('div'); div.innerHTML = `<div class="cp-title">📁 ${cp} <button class="row-action-btn" onclick="deleteCP('${cp}')">✕</button></div>`;
+            grouped[cp].forEach(ag => {
+                const item = document.createElement('div'); item.className = `ag-item ${ag.id === curAgId?'active-node':''}`;
+                item.innerHTML = `<span>${ag.agName}</span> <button class="row-action-btn" onclick="deleteAG(${ag.id})">✕</button>`;
+                item.onclick = (e) => { if(e.target.tagName !== 'BUTTON') { curAgId = ag.id; if(curPF==='meta') curAdId = ag.ads[0].id; renderSidebar(); renderEditor(); }};
+                div.appendChild(item);
+                if(curPF==='meta' && ag.id===curAgId) ag.ads.forEach(ad => {
+                    const adDiv = document.createElement('div'); adDiv.className = `ad-item ${ad.id===curAdId?'active-node':''}`;
+                    adDiv.innerHTML = `<span>🖼 ${ad.adName}</span> <button class="row-action-btn" onclick="deleteAd(${ad.id})">✕</button>`;
+                    adDiv.onclick = (e) => { e.stopPropagation(); if(e.target.tagName !== 'BUTTON') { curAdId = ad.id; renderSidebar(); renderEditor(); }}; div.appendChild(adDiv);
+                });
+                if(curPF==='meta' && ag.id===curAgId) {
+                    const addAdBtn = document.createElement('div'); addAdBtn.className = 'ad-item'; addAdBtn.style.color = 'var(--primary)';
+                    addAdBtn.innerHTML = '<b>＋ 広告を追加</b>'; addAdBtn.onclick = () => addMetaAd(); div.appendChild(addAdBtn);
+                }
+            }); tree.appendChild(div);
+        });
+    }
+
+    function renderEditor() {
+        const p = appData.projects[curIdx]; const ag = p.data[curPF].find(x => x.id === curAgId); if(!ag) return;
+        const isSearch = PF_MASTER[curPF].type === 'search';
+        document.getElementById('btn-sub-kw').style.display = isSearch ? 'block' : 'none';
+        document.getElementById('btn-sub-ext').style.display = isSearch ? 'block' : 'none';
+        if(!isSearch && (curSubTab === 'kw' || curSubTab === 'ext')) curSubTab = 'dist';
+        document.querySelectorAll('.tab-btn-sub').forEach(b => b.classList.toggle('active', b.id === `btn-sub-${curSubTab}`));
+        const main = document.getElementById('builder-main-ui'); main.innerHTML = '';
+        if(curSubTab === 'dist') { if(curPF === 'meta') renderMetaDistUI(ag, main); else renderSearchDistUI(ag, main); } 
+        else if(curSubTab === 'kw') renderKWUI(ag, main);
+        else if(curSubTab === 'ad') { if(curPF === 'meta') renderMetaAdUI(ag, main); else renderSearchAdUI(ag, main); }
+        else if(curSubTab === 'ext') renderExtensionUI(ag, main);
+        renderCopyActionBar();
+    }
+
+    function renderSearchDistUI(ag, container) {
+        const pf = PF_MASTER[curPF];
+        const incomeUI = pf.cpLevelIncome ? `<div><label>世帯年収</label><select onchange="updateCP('income', this.value)"><option value="">-</option>${GOOGLE_INCOMES.map(i=>`<option ${ag.dist.income==i?'selected':''}>${i}</option>`).join('')}</select></div>` : '';
+        container.innerHTML = `<div class="card"><div class="card-header"><span class="badge">CP共通設定</span></div><div class="grid-row"><div><label>CP名</label><input type="text" value="${ag.campName}" oninput="updateBase('campName', this.value)"></div><div><label>日予算</label><input type="text" value="${ag.dist.budget}" oninput="updateCP('budget', this.value)"></div><div><label>入札戦略</label><input type="text" value="${ag.dist.biddingCP}" oninput="updateCP('biddingCP', this.value)"></div><div><label>地域</label><input type="text" value="${ag.dist.region}" oninput="updateCP('region', this.value)"></div></div><div class="grid-row"><div><label>年齢</label><select onchange="updateCP('age', this.value)"><option value="">-</option>${GOOGLE_AGES.map(a=>`<option ${ag.dist.age==a?'selected':''}>${a}</option>`).join('')}</select></div><div><label>性別</label><input type="text" value="${ag.dist.gender}" oninput="updateCP('gender', this.value)"></div>${incomeUI}</div></div><div class="card"><div class="card-header"><span class="badge" style="background:var(--secondary)">AG個別</span></div><div class="grid-row"><div><label>AG名</label><input type="text" value="${ag.agName}" oninput="updateBase('agName', this.value)"></div><div><label>個別入札</label><input type="text" value="${ag.dist.biddingAG}" oninput="updateDist('biddingAG', this.value)"></div></div><textarea class="remarks-area" oninput="updateDist('remarks', this.value)">${ag.dist.remarks}</textarea></div>`;
+    }
+
+    function renderMetaDistUI(ag, container) {
+        container.innerHTML = `<div class="card"><div class="card-header"><span class="badge">Meta キャンペーン</span></div><div class="grid-row"><div><label>CP名</label><input type="text" value="${ag.campName}" oninput="updateBase('campName', this.value)"></div><div><label>目的</label><select onchange="updateCP('objective', this.value)">${META_OBJECTIVES.map(o=>`<option ${ag.dist.objective===o?'selected':''}>${o}</option>`).join('')}</select></div><div><label>予算単位</label><select onchange="updateCP('budgetType', this.value)"><option ${ag.dist.budgetType==='キャンペーン単位'?'selected':''}>キャンペーン単位</option><option ${ag.dist.budgetType==='広告グループ単位'?'selected':''}>広告グループ単位</option></select></div></div></div><div class="card"><div class="card-header"><span class="badge" style="background:var(--secondary)">広告セット設定</span></div><div class="grid-row"><div><label>セット名</label><input type="text" value="${ag.agName}" oninput="updateBase('agName', this.value)"></div><div><label>予算</label><input type="text" value="${ag.dist.budget}" oninput="updateDist('budget', this.value)"></div><div><label>地域</label><input type="text" value="${ag.dist.region}" oninput="updateDist('region', this.value)"></div></div><div class="grid-row"><div><label>年齢</label><input type="text" value="${ag.dist.age}" oninput="updateDist('age', this.value)"></div><div><label>性別</label><input type="text" value="${ag.dist.gender}" oninput="updateDist('gender', this.value)"></div><div style="grid-column:span 2"><label>ターゲティング説明</label><textarea style="height:60px;" oninput="updateDist('interests', this.value)">${ag.dist.interests||''}</textarea></div></div><label>プラットフォーム</label><div class="pf-check-group">${['Facebook','Instagram','Audience Network','Messenger','Threads'].map(p=>`<label class="pf-check-item"><input type="checkbox" ${ag.dist.platforms.includes(p)?'checked':''} onchange="updateMetaPFs('${p}', this.checked)"> ${p}</label>`).join('')}</div></div>`;
+    }
+
+    function renderSearchAdUI(ag, container) {
+        container.innerHTML = `<div class="card"><div class="card-header">URL設定 <button class="btn btn-sync-sm" onclick="openSyncModal('ad_urls')">同期</button></div><div class="grid-row"><div style="grid-column:span 2;"><label>最終URL</label><input type="text" value="${ag.ad.url}" oninput="updateAd('url', this.value)"></div><div><label>パス1</label><input type="text" value="${ag.ad.p1}" oninput="updateAd('p1', this.value)"></div><div><label>パス2</label><input type="text" value="${ag.ad.p2}" oninput="updateAd('p2', this.value)"></div></div><div class="grid-row"><div><label>トラッキング</label><input type="text" value="${ag.ad.track}" oninput="updateAd('track', this.value)"></div><div><label>カスタムパラメータ</label><input type="text" value="${ag.ad.param}" oninput="updateAd('param', this.value)"></div></div></div><div class="grid-row" style="grid-template-columns:1.5fr 1fr;"><div class="card"><div class="card-header">見出し (15) <button class="btn btn-sync-sm" onclick="openSyncModal('ad_h')">同期</button></div>${renderRSAFields('h', ag.ad.h, 30)}</div><div class="card"><div class="card-header">説明文 (4) <button class="btn btn-sync-sm" onclick="openSyncModal('ad_d')">同期</button></div>${renderRSAFields('d', ag.ad.d, 90)}</div></div><div class="card"><div class="card-header">備考</div><textarea class="remarks-area" oninput="updateAd('remarks', this.value)">${ag.ad.remarks}</textarea></div>`;
+    }
+
+    function renderMetaAdUI(ag, container) {
+        const ad = ag.ads.find(x => x.id === curAdId); if(!ad) return;
+        container.innerHTML = `<div class="card"><div class="card-header">広告設定: ${ad.adName}</div><div class="grid-row"><div><label>広告名</label><input type="text" value="${ad.adName}" oninput="updateMetaAdField('adName', this.value)"></div><div style="grid-column:span 2"><label>最終URL</label><input type="text" value="${ad.url}" oninput="updateMetaAdField('url', this.value)"></div><div><label>CTA</label><select onchange="updateMetaAdField('cta', this.value)"><option ${ad.cta==='詳細はこちら'?'selected':''}>詳細はこちら</option><option ${ad.cta==='申し込む'?'selected':''}>申し込む</option></select></div></div></div><div class="card"><div class="card-header">メインテキスト (3枠・特大) <button class="btn btn-sync-sm" onclick="openSyncModal('meta_primary')">同期</button></div><div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">${ad.metaPrimary.map((p,i)=>`<div><label>テキスト${i+1}</label><textarea class="meta-main-text" oninput="updateMetaAdText('metaPrimary', ${i}, this.value)">${p.t}</textarea></div>`).join('')}</div></div><div class="card"><div class="card-header">見出し (5) <button class="btn btn-sync-sm" onclick="openSyncModal('meta_h')">同期</button></div><div style="display:grid; grid-template-columns:1fr 1fr; gap:15px;"><div>${ad.metaHeadlines.map((h,i)=>`<div class="rsa-grid"><input type="text" value="${h.t}" oninput="updateMetaAdText('metaHeadlines', ${i}, this.value)"><div class="char-badge">${getLen(h.t)}/40</div></div>`).join('')}</div><div style="background:#f8fafc; padding:10px; border-radius:6px;"><label>制作指示</label><textarea style="height:calc(100% - 20px)" oninput="updateMetaAdField('creativeRemarks', this.value)">${ad.creativeRemarks||''}</textarea></div></div></div>`;
+    }
+
+    function renderKWUI(ag, container) {
+        container.innerHTML = `<div class="card"><div class="card-header">KWマトリックス</div><div class="grid-row"><div><label>軸A</label><textarea style="height:120px" oninput="updateKW('a', this.value)">${ag.kw.matrix.a}</textarea></div><div><label>軸B</label><textarea style="height:120px" oninput="updateKW('b', this.value)">${ag.kw.matrix.b}</textarea></div><div><label>軸C</label><textarea style="height:120px" oninput="updateKW('c', this.value)">${ag.kw.matrix.c}</textarea></div></div><div style="display:flex; gap:10px; align-items:center;"><select onchange="updateKW('type', this.value)"><option value="exact" ${ag.kw.matrix.type==='exact'?'selected':''}>完全一致</option><option value="phrase" ${ag.kw.matrix.type==='phrase'?'selected':''}>フレーズ一致</option><option value="broad" ${ag.kw.matrix.type==='broad'?'selected':''}>部分一致</option></select><button class="btn btn-primary btn-sm" onclick="runMatrix()">反映</button></div></div><div class="card"><div class="card-header">確定リスト</div><textarea style="height:250px" oninput="updateBase('kwList', this.value)">${ag.kw.final}</textarea></div>`;
+    }
+
+    function renderExtensionUI(ag, container) {
+        if(!ag.ext) ag.ext = { sitelinks:[{t:'',d1:'',d2:'',u:''}], snippets:[{h:'サービス',v:''}], callouts:[{t:''}], negAI:'' };
+        container.innerHTML = `<div class="grid-row" style="grid-template-columns: 2fr 1.3fr;">
+            <div><div class="card"><div class="card-header">サイトリンク <button class="btn btn-outline btn-sm" onclick="addExt('sitelinks')">＋ 追加</button></div><div id="ext-sitelinks">${ag.ext.sitelinks.map((s,i)=>`<div class="ext-item"><div class="grid-row"><div><label>テキスト (25)</label><input type="text" value="${s.t}" oninput="updateExt('sitelinks',${i},'t',this.value)"><div class="char-badge ${getLen(s.t)>25?'over':'ok'}">${getLen(s.t)}/25</div></div><div style="grid-column:span 2"><label>最終URL</label><input type="text" value="${s.u}" oninput="updateExt('sitelinks',${i},'u',this.value)"></div></div><div class="grid-row"><div><label>説明文1 (35)</label><input type="text" value="${s.d1}" oninput="updateExt('sitelinks',${i},'d1',this.value)"><div class="char-badge ${getLen(s.d1)>35?'over':'ok'}">${getLen(s.d1)}/35</div></div><div><label>説明文2 (35)</label><input type="text" value="${s.d2}" oninput="updateExt('sitelinks',${i},'d2',this.value)"><div class="char-badge ${getLen(s.d2)>35?'over':'ok'}">${getLen(s.d2)}/35</div></div></div></div>`).join('')}</div></div>
+            <div><div class="card"><div class="card-header" style="color:var(--ai-purple)">🤖 除外KWリスト</div><div style="padding:10px; background:#f1f5f9; border-radius:6px;"><label>手動除外リスト (1行1単語)</label><textarea style="height:400px;" oninput="updateExtField('negAI', this.value)">${ag.ext.negAI||''}</textarea></div></div></div>
+            </div><div class="grid-row"><div class="card"><div class="card-header">構造化スニペット <button class="btn btn-outline btn-sm" onclick="addExt('snippets')">＋ 追加</button></div>${ag.ext.snippets.map((s,i)=>`<div class="grid-row"><div><select onchange="updateExt('snippets',${i},'h',this.value)">${SNIPPET_HEADERS.map(h=>`<option ${s.h===h?'selected':''}>${h}</option>`).join('')}</select></div><div style="grid-column:span 3"><input type="text" value="${s.v}" placeholder="値1, 値2..." oninput="updateExt('snippets',${i},'v',this.value)"><div class="char-badge ${getLen(s.v)>25?'over':'ok'}">${getLen(s.v)}/25</div></div></div>`).join('')}</div>
+            <div class="card"><div class="card-header">コールアウト <button class="btn btn-outline btn-sm" onclick="addExt('callouts')">＋ 追加</button></div><div class="grid-row">${ag.ext.callouts.map((c,i)=>`<div><input type="text" value="${c.t}" placeholder="テキスト" oninput="updateExt('callouts',${i},'t',this.value)"><div class="char-badge ${getLen(c.t)>25?'over':'ok'}">${getLen(c.t)}/25</div></div>`).join('')}</div></div></div>`;
+    }
+
+    // --- Core Logic functions ---
+    function saveAll() { 
+        if(curIdx!==-1){ const p=appData.projects[curIdx]; p.client=document.getElementById('client-name').value; p.creator=document.getElementById('creator-name').value; p.memo=document.getElementById('project-memo-header').value; p.memoLarge=document.getElementById('project-memo-large').value; p.updated=new Date().toLocaleString(); } 
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); 
+    }
+    function togglePF(k, checked) {
+        const p=appData.projects[curIdx];
+        if(checked && !p.enabled.includes(k)){ p.enabled.push(k); if(!p.data[k]) p.data[k]=[k==='meta'?createAdSet(k):createAG(k)]; } else if(!checked) p.enabled=p.enabled.filter(x=>x!==k);
+        if(!p.enabled.includes(curPF)) curPF = p.enabled[0] || 'googleSearch';
+        saveAll(); renderClientUI(); renderPFSelect();
+    }
+    function updateMediaStatus(pf,k,v) { if(!appData.projects[curIdx].mediaStatus[pf]) appData.projects[curIdx].mediaStatus[pf]={}; appData.projects[curIdx].mediaStatus[pf][k]=v; saveAll(); }
+    function updateBase(k,v) { appData.projects[curIdx].data[curPF].find(x=>x.id===curAgId)[k]=v; if(k.includes('Name')) renderSidebar(); saveAll(); }
+    function updateCP(k,v) { const cp=appData.projects[curIdx].data[curPF].find(x=>x.id===curAgId).campName; appData.projects[curIdx].data[curPF].forEach(n=>{ if(n.campName===cp) n.dist[k]=v; }); saveAll(); }
+    function updateDist(k,v) { appData.projects[curIdx].data[curPF].find(x=>x.id===curAgId).dist[k]=v; saveAll(); }
+    function updateKW(k,v) { appData.projects[curIdx].data[curPF].find(x=>x.id===curAgId).kw.matrix[k]=v; saveAll(); }
+    function updateAd(k,v) { appData.projects[curIdx].data[curPF].find(x=>x.id===curAgId).ad[k]=v; saveAll(); }
+    function handleRSA(t,i,v,l,b){ appData.projects[curIdx].data[curPF].find(x=>x.id===curAgId).ad[t][i].t=v; document.getElementById(b).innerText=`${getLen(v)}/${l}`; if(getLen(v)>l) document.getElementById(b).classList.add('over'); else document.getElementById(b).classList.remove('over'); saveAll(); }
+    function updateRSAPos(t,i,v){ appData.projects[curIdx].data[curPF].find(x=>x.id===curAgId).ad[t][i].p=v; saveAll(); }
+    function updateExt(t,i,k,v){ appData.projects[curIdx].data[curPF].find(x=>x.id===curAgId).ext[t][i][k]=v; saveAll(); renderEditor(); }
+    function updateExtField(k,v){ appData.projects[curIdx].data[curPF].find(x=>x.id===curAgId).ext[k]=v; saveAll(); }
+    function updateMetaAdField(k,v){ const ad=appData.projects[curIdx].data.meta.find(x=>x.id===curAgId).ads.find(y=>y.id===curAdId); ad[k]=v; if(k==='adName') renderSidebar(); saveAll(); }
+    function updateMetaAdText(k,i,v){ appData.projects[curIdx].data.meta.find(x=>x.id===curAgId).ads.find(y=>y.id===curAdId)[k][i].t=v; saveAll(); }
+    function updateMetaPFs(v,c){ const ag=appData.projects[curIdx].data.meta.find(x=>x.id===curAgId); if(!ag.dist.platforms) ag.dist.platforms=[]; if(c) ag.dist.platforms.push(v); else ag.dist.platforms=ag.dist.platforms.filter(x=>x!==v); saveAll(); }
+    function addAgSet() { const list=appData.projects[curIdx].data[curPF]; list.push(curPF==='meta'?createAdSet('meta'):createAG(curPF)); curAgId=list[list.length-1].id; if(curPF==='meta') curAdId=list[list.length-1].ads[0].id; renderSidebar(); renderEditor(); saveAll(); }
+    function addMetaAd() { const ag=appData.projects[curIdx].data.meta.find(x=>x.id===curAgId); ag.ads.push(createAd()); curAdId=ag.ads[ag.ads.length-1].id; renderSidebar(); renderEditor(); saveAll(); }
+    function deleteAG(id){ if(confirm("削除？")){ const p=appData.projects[curIdx]; p.data[curPF]=p.data[curPF].filter(x=>x.id!==id); curAgId=(p.data[curPF][0]||{}).id; renderSidebar(); renderEditor(); saveAll(); } }
+    function deleteAd(id){ if(confirm("削除？")){ const ag=appData.projects[curIdx].data.meta.find(x=>x.id===curAgId); ag.ads=ag.ads.filter(x=>x.id!==id); curAdId=(ag.ads[0]||{}).id; renderSidebar(); renderEditor(); saveAll(); } }
+    function deleteCP(n){ if(confirm("CP削除？")){ const p=appData.projects[curIdx]; p.data[curPF]=p.data[curPF].filter(x=>x.campName!==n); curAgId=(p.data[curPF][0]||{}).id; renderSidebar(); renderEditor(); saveAll(); } }
+    function backToList(){ saveAll(); document.getElementById('view-editor').style.display='none'; document.getElementById('view-list').style.display='block'; renderProjectList(); }
+    function closeModal(){ document.getElementById('sync-modal').style.display='none'; }
+    function getLen(s){ let l=0; if(!s) return 0; for(let i=0; i<s.length; i++) (s.charCodeAt(i)<256 || (s.charCodeAt(i)>=0xff61 && s.charCodeAt(i)<=0xff9f)) ? l++ : l+=2; return l; }
+    function toClip(t){ const d=document.createElement('textarea'); document.body.appendChild(d); d.value=t; d.select(); document.execCommand('copy'); document.body.removeChild(d); alert("コピーしました"); }
+    function runMatrix(){ const ag=appData.projects[curIdx].data[curPF].find(x=>x.id===curAgId); const a=ag.kw.matrix.a.split('\n').filter(x=>x.trim()), b=ag.kw.matrix.b.split('\n').filter(x=>x.trim()), c=ag.kw.matrix.c.split('\n').filter(x=>x.trim()); let res=[]; a.forEach(vA=>b.forEach(vB=>{ if(c.length) c.forEach(vC=>res.push(`${vA} ${vB} ${vC}`)); else res.push(`${vA} ${vB}`); })); ag.kw.final = res.map(k=>{ if(ag.kw.matrix.type==='exact') return `[${k}]`; if(ag.kw.matrix.type==='phrase') return `"${k}"`; return k; }).join('\n'); renderEditor(); saveAll(); }
+
+    function renderRSAFields(t, d, l) { return d.map((item, i) => { const len = getLen(item.t); const bId = `badge-${t}-${i}`; return `<div class="rsa-grid"><input type="text" value="${item.t}" oninput="handleRSA('${t}',${i},this.value,${l},'${bId}')"><select onchange="updateRSAPos('${t}',${i},this.value)"><option value="">-</option><option value="1" ${item.p==1?'selected':''}>1</option><option value="2" ${item.p==2?'selected':''}>2</option><option value="3" ${item.p==3?'selected':''}>3</option></select><div id="${bId}" class="char-badge ${len>l?'over':'ok'}">${len}/${l}</div></div>`; }).join(''); }
+
+    function renderCopyActionBar() {
+        const bar = document.getElementById('editor-action-bar');
+        if(curPF==='meta') { bar.innerHTML = curSubTab==='dist'?`<button class="btn btn-success" onclick="copyMetaDist()">★ 配信設定 横比較コピー</button>`:`<button class="btn btn-success" onclick="copyMetaAd()">★ 広告文 共有コピー</button>`; } 
+        else {
+            if(curSubTab==='dist') bar.innerHTML = `<button class="btn btn-success" onclick="copySearchDist()">★ 配信設定 横比較コピー</button>`;
+            else { const tk = curSubTab==='kw'?'kw':(curSubTab==='ad'?'ad':'ext'); bar.innerHTML = `<button class="btn btn-success" onclick="copyResult('${tk}','human',true)">★ 全体共有</button><button class="btn btn-primary" onclick="copyResult('${tk}','machine',true)">★ 全体入稿</button><div style="width:1px; background:#475569; height:20px; margin:0 5px;"></div><button class="btn btn-outline-light" onclick="copyResult('${tk}','human',false)">現AG共有</button><button class="btn btn-outline-light" onclick="copyResult('${tk}','machine',false)">現AG入稿</button>`; }
+        }
+    }
+
+    function openSyncModal(mode) {
+        const p = appData.projects[curIdx]; const list = document.getElementById('modal-target-list'); list.innerHTML = '';
+        if(curPF === 'meta') { p.data.meta.find(x=>x.id===curAgId).ads.forEach(ad => { if(ad.id !== curAdId) list.innerHTML += `<div class="sync-item" onclick="const c=this.querySelector('input'); c.checked=!c.checked;"><input type="checkbox" class="sync-check" value="${ad.id}"> <div>🖼 ${ad.adName}</div></div>`; }); } 
+        else { p.data[curPF].forEach(ag => { if(ag.id !== curAgId) list.innerHTML += `<div class="sync-item" onclick="const c=this.querySelector('input'); c.checked=!c.checked;"><input type="checkbox" class="sync-check" value="${ag.id}"> <div><b>${ag.campName}</b> / ${ag.agName}</div></div>`; }); }
+        document.getElementById('sync-modal').style.display='flex'; document.getElementById('modal-exec-btn').onclick = () => executeSync(mode);
+    }
+    function executeSync(mode) {
+        const targets = Array.from(document.querySelectorAll('.sync-check:checked')).map(x=>parseInt(x.value)); const p = appData.projects[curIdx];
+        if(curPF === 'meta') { const ag = p.data.meta.find(x=>x.id===curAgId); const source = ag.ads.find(y=>y.id===curAdId); ag.ads.forEach(ad => { if(targets.includes(ad.id)) { if(mode==='meta_primary') ad.metaPrimary=JSON.parse(JSON.stringify(source.metaPrimary)); if(mode==='meta_h') ad.metaHeadlines=JSON.parse(JSON.stringify(source.metaHeadlines)); } }); } 
+        else { const source = p.data[curPF].find(x=>x.id===curAgId).ad; p.data[curPF].forEach(ag => { if(targets.includes(ag.id)) { if(mode==='ad_urls'){ ag.ad.url=source.url; ag.ad.p1=source.p1; ag.ad.p2=source.p2; ag.ad.track=source.track; ag.ad.param=source.param; } if(mode==='ad_h') ag.ad.h = JSON.parse(JSON.stringify(source.h)); if(mode==='ad_d') ag.ad.d = JSON.parse(JSON.stringify(source.d)); } }); }
+        closeModal(); renderEditor(); alert("同期完了");
+    }
+
+    // --- TSV Helpers ---
+    function esc(s) { if(!s) return ""; return '"' + s.replace(/"/g, '""') + '"'; }
+
+    function copySearchDist() { const ags = appData.projects[curIdx].data[curPF]; const rows = ["キャンペーン", "広告グループ", "日予算", "入札戦略", "地域", "年齢", "性別", "世帯年収"]; let t = rows.map(r => { let line = r; ags.forEach(ag => { let v = ''; if(r==="キャンペーン") v=ag.campName; if(r==="広告グループ") v=ag.agName; if(r==="日予算") v=ag.dist.budget; if(r==="入札戦略") v=ag.dist.biddingCP; if(r==="地域") v=ag.dist.region; if(r==="年齢") v=ag.dist.age; if(r==="性別") v=ag.dist.gender; if(r==="世帯年収") v=ag.dist.income; line += `\t${v}`; }); return line; }).join('\n'); toClip(t); }
+    function copyMetaDist() { const ags = appData.projects[curIdx].data.meta; const rows = ["キャンペーン", "広告セット", "予算", "地域", "年齢", "性別", "ターゲット説明", "プラットフォーム"]; let t = rows.map(r => { let line = r; ags.forEach(ag => { let v = ''; if(r==="キャンペーン") v=ag.campName; if(r==="広告セット") v=ag.agName; if(r==="予算") v=ag.dist.budget; if(r==="地域") v=ag.dist.region; if(r==="年齢") v=ag.dist.age; if(r==="性別") v=ag.dist.gender; if(r==="ターゲット説明") v=ag.dist.interests; if(r==="プラットフォーム") v=(ag.dist.platforms||[]).join(','); line += `\t${v}`; }); return line; }).join('\n'); toClip(t); }
+    
+    function copyMetaAd() {
+        let t = "キャンペーン\t広告セット\t広告名\tメインテキスト1\tメインテキスト2\tメインテキスト3\tURL\n";
+        appData.projects[curIdx].data.meta.forEach(ag => {
+            ag.ads.forEach(ad => {
+                t += `${ag.campName}\t${ag.agName}\t${ad.adName}`;
+                for(let i=0; i<3; i++) {
+                    t += `\t${ad.metaPrimary[i]?esc(ad.metaPrimary[i].t):''}`;
+                }
+                t += `\t${ad.url}\n`;
+            });
+        }); toClip(t);
+    }
+    
+    function copyResult(tab, mode, isAll) {
+        const p = appData.projects[curIdx]; const targetGroups = isAll ? p.data[curPF] : [p.data[curPF].find(x => x.id === curAgId)];
+        let t = "";
+        if(tab === 'kw') {
+            t = mode === 'human' ? "キャンペーン\t広告グループ\tキーワード\tマッチタイプ\n" : "Campaign\tAd Group\tKeyword\tCriterion Type\n";
+            targetGroups.forEach(ag => { const kws = ag.kw.final.split('\n').filter(x=>x.trim()); kws.forEach((k,i) => {
+                const cleanKW = k.replace(/[\[\]\"]/g,'');
+                const m = k.startsWith('[') ? "完全一致" : (k.startsWith('"') ? "フレーズ一致" : "部分一致");
+                if(mode==='human') t += `${i===0?ag.campName:''}\t${i===0?ag.agName:''}\t${cleanKW}\t${m}\n`;
+                else t += `${ag.campName}\t${ag.agName}\t${k}\t${k.startsWith('[')?'Exact':(k.startsWith('"')?'Phrase':'Broad')}\n`;
+            }); });
+        } else {
+            if(mode === 'human') {
+                t = "キャンペーン\t広告グループ\t見出し\t固定\t説明文\t固定\t最終URL\n";
+                targetGroups.forEach(ag => { for(let i=0; i<15; i++) { const h = ag.ad.h[i] || {t:'',p:''}, d = ag.ad.d[i] || {t:'',p:''}; t += `${i===0?ag.campName:''}\t${i===0?ag.agName:''}\t${h.t}\t${h.p}\t${d.t}\t${d.p}\t${i===0?ag.ad.url:''}\n`; }});
+            } else {
+                t = "Campaign\tAd Group\tAd type\tLabels\t"; for(let i=1;i<=15;i++) t += `Headline ${i}\tHeadline ${i} position\t`; for(let i=1;i<=4;i++) t += `Description ${i}\tDescription ${i} position\t`; t += "Path 1\tPath 2\tFinal URL\tFinal mobile URL\tTracking template\tFinal URL suffix\tCustom parameters\n";
+                targetGroups.forEach(ag => { let r = `${ag.campName}\t${ag.agName}\tResponsive search ad\t\t`; for(let i=0;i<15;i++) r += `${ag.ad.h[i].t}\t${ag.ad.h[i].p}\t`; for(let i=0;i<4;i++) r += `${ag.ad.d[i].t}\t${ag.ad.d[i].p}\t`; r += `${ag.ad.p1}\t${ag.ad.p2}\t${ag.ad.url}\t\t${ag.ad.track}\t\t${ag.ad.param}\n`; t += r; });
+            }
+        } toClip(t);
+    }
+
+    function renderClientUI() {
+        const p = appData.projects[curIdx]; const tbody = document.getElementById('media-management-body'); tbody.innerHTML = '';
+        Object.keys(PF_MASTER).forEach(k => {
+            const isEnabled = p.enabled.includes(k); const s = p.mediaStatus[k] || {start:'', deadline:''};
+            tbody.innerHTML += `<tr><td><b>${PF_MASTER[k].name}</b></td><td><input type="date" value="${s.start}" onchange="updateMediaStatus('${k}','start',this.value)" ${!isEnabled?'disabled':''}></td><td><input type="date" value="${s.deadline}" onchange="updateMediaStatus('${k}','deadline',this.value)" ${!isEnabled?'disabled':''}></td><td style="text-align:center;"><input type="checkbox" ${isEnabled?'checked':''} onchange="togglePF('${k}',this.checked)"></td></tr>`;
+        });
+        document.getElementById('client-name').value = p.client; document.getElementById('creator-name').value = p.creator;
+        document.getElementById('project-memo-header').value = p.memo || ''; document.getElementById('project-memo-large').value = p.memoLarge || '';
+    }
+
+    window.onload = renderProjectList;
+</script>
+</body>
+</html>

@@ -2,12 +2,12 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <title>エリア除外KW生成ツール Pro</title>
+    <title>エリア除外&掛け合わせツール</title>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
     <style>
         * { box-sizing: border-box; }
-        :root { --primary: #007bff; --bg: #f8f9fa; --dark: #2d3436; --accent: #00d8d6; }
-        
+        :root { --primary: #007bff; --bg: #f8f9fa; --dark: #2d3436; --accent: #00d8d6; --success: #00b894; }
+                
         body { 
             font-family: 'Noto Sans JP', sans-serif; 
             margin: 0; 
@@ -16,7 +16,6 @@
             overflow-x: hidden;
             font-size: 13px;
         }
-
         .container { 
             display: flex; 
             gap: 15px; 
@@ -25,7 +24,6 @@
             margin: 0 auto; 
             height: calc(100vh - 20px); 
         }
-
         .panel { 
             background: #fff; 
             padding: 15px; 
@@ -33,10 +31,7 @@
             box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
             overflow-y: auto; 
         }
-
-        /* 左側パネルの文字サイズを12pxに統一 */
         .left-panel { flex: 1.3; min-width: 0; font-size: 12px; }
-        
         .right-panel { 
             flex: 0.7; 
             min-width: 320px; 
@@ -46,26 +41,23 @@
             color: #fff; 
             border: 2px solid #444; 
             padding: 0; 
+            position: relative;
         }
 
         h1 { font-size: 1.1rem; margin: 0 0 12px 0; color: var(--dark); border-left: 5px solid var(--primary); padding-left: 10px; }
         h2 { font-size: 0.8rem; color: var(--primary); margin: 10px 0 5px 0; font-weight: bold; border-bottom: 1px solid #eee; padding-bottom: 3px; }
-        
         .section { margin-bottom: 10px; padding: 10px; border: 1px solid #eee; border-radius: 8px; background: #fff; }
         .flex-row { display: flex; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
-        
-        select { flex: 1; padding: 5px; border: 1px solid #ddd; border-radius: 4px; font-size: 11px; font-family: inherit; }
+        select { flex: 1; padding: 5px; border: 1px solid #ddd; border-radius: 4px; font-size: 11px; }
 
         .control-group { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-weight: bold; background: #e9ecef; padding: 6px 10px; border-radius: 4px; }
         .checkbox-item { display: flex; align-items: center; gap: 4px; cursor: pointer; line-height: 1.2; }
-        
         .region-block { margin-bottom: 8px; border: 1px solid #eee; border-radius: 6px; overflow: hidden; }
         .region-header { background: #f8f9fa; padding: 5px 10px; font-weight: bold; border-bottom: 1px solid #eee; display: flex; align-items: center; gap: 8px; font-size: 11px; }
         .prefecture-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(85px, 1fr)); gap: 3px; padding: 6px; }
 
         .right-panel h2 { color: #fff; border: none; padding: 12px 15px 0; margin: 0; font-size: 0.95rem; }
         .count-info { font-size: 0.75rem; padding: 5px 15px; color: #aaa; line-height: 1.4; }
-        
         textarea { 
             width: 100%; 
             flex-grow: 1; 
@@ -80,20 +72,25 @@
             border-top: 1px solid #444; 
         }
 
-        .copy-btn { 
-            margin: 12px; 
-            padding: 12px; 
-            background: var(--primary); 
-            color: white; 
-            border: none; 
-            border-radius: 6px; 
-            cursor: pointer; 
-            font-size: 0.9rem; 
-            font-weight: bold; 
-            box-shadow: 0 3px 0 #0056b3; 
-            font-family: inherit;
+        .btn-group { display: flex; flex-direction: column; padding: 10px; gap: 8px; background: #2d3436; }
+        .copy-btn, .combine-btn { 
+            padding: 12px; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: bold; font-family: inherit; transition: 0.2s;
         }
-        .copy-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0056b3; }
+        .copy-btn { background: var(--primary); color: white; box-shadow: 0 3px 0 #0056b3; }
+        .combine-btn { background: var(--success); color: white; box-shadow: 0 3px 0 #008a6d; }
+        .copy-btn:active, .combine-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0056b3; }
+
+        #combinerOverlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #2d3436; display: none; flex-direction: column; z-index: 10;
+        }
+        .combiner-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; padding: 10px; flex: 1; min-height: 0; }
+        .combiner-box { display: flex; flex-direction: column; height: 100%; }
+        .combiner-box label { font-size: 10px; color: #aaa; margin-bottom: 3px; }
+        .combiner-box textarea { border: 1px solid #444; border-radius: 4px; font-size: 11px; color: #fff; background: #2d3436; }
+        .combiner-output-area { flex: 1.2; display: flex; flex-direction: column; border-top: 2px solid #444; }
+        .close-btn { position: absolute; top: 10px; right: 10px; background: #636e72; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+        
         .badge { background: #e17055; color: white; padding: 1px 6px; border-radius: 10px; font-size: 0.6rem; font-weight: normal; vertical-align: middle; }
     </style>
 </head>
@@ -104,7 +101,7 @@
         <h1>📍 エリア除外ツール <span class="badge">1,741自治体対応済み</span></h1>
         
         <div class="section">
-            <h2>1. 入稿オプション</h2>
+            <h2>1. 入稿&掛け合わせオプション</h2>
             <div class="flex-row">
                 <select id="matchType">
                     <option value="exact">完全一致 [キーワード]</option>
@@ -128,7 +125,7 @@
         </div>
 
         <div class="section">
-            <h2>3. 除外したいエリアの選択</h2>
+            <h2>3. エリアの選択</h2>
             <div class="control-group">
                 <label class="checkbox-item"><input type="checkbox" id="selectAll"> 🌐 日本全国をすべて選択</label>
             </div>
@@ -143,12 +140,47 @@
             有効KW数: <span id="count" style="color: var(--accent); font-weight: bold;">0</span> 件
         </div>
         <textarea id="output" readonly placeholder="エリアを選択してください..."></textarea>
-        <button class="copy-btn" onclick="copyToClipboard()">結果をコピーする</button>
+        
+        <div class="btn-group">
+            <button class="combine-btn" onclick="openCombiner()">エリアを掛け合わせる</button>
+            <button class="copy-btn" onclick="copyToClipboard('output')">結果をコピーする</button>
+        </div>
+
+        <div id="combinerOverlay">
+            <button class="close-btn" onclick="closeCombiner()">× 閉じる</button>
+            <h2>掛け合わせツール</h2>
+            <div class="count-info">左側のオプション（マッチタイプ・末尾削除）がリアルタイムに反映されます。</div>
+            
+            <div class="combiner-grid">
+                <div class="combiner-box">
+                    <label>BOX 1 (エリア名自動同期)</label>
+                    <textarea id="box1" oninput="runCombine()"></textarea>
+                </div>
+                <div class="combiner-box">
+                    <label>BOX 2 (サービス名等)</label>
+                    <textarea id="box2" oninput="runCombine()" placeholder="不用品回収&#10;買取"></textarea>
+                </div>
+                <div class="combiner-box">
+                    <label>BOX 3 (予備)</label>
+                    <textarea id="box3" oninput="runCombine()" placeholder="安い&#10;即日"></textarea>
+                </div>
+            </div>
+
+            <div class="combiner-output-area">
+                <div class="count-info" style="background:#111;">
+                    生成KW数: <span id="combineCount" style="color: var(--accent); font-weight: bold;">0</span> 件
+                </div>
+                <textarea id="combineOutput" readonly></textarea>
+                <div class="btn-group">
+                    <button class="copy-btn" onclick="copyToClipboard('combineOutput')">掛け合わせ結果をコピー</button>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
 <script>
-// クリーンアップ済み・全自治体データ
+// 自治体データ（元データを保持）
 const geoData = {
     "北海道": ["札幌市", "函館市", "小樽市", "旭川市", "室蘭市", "釧路市", "帯広市", "北見市", "夕張市", "岩見沢市", "網走市", "留萌市", "苫小牧市", "稚内市", "美唄市", "芦別市", "江別市", "赤平市", "紋別市", "士別市", "名寄市", "三笠市", "根室市", "千歳市", "滝川市", "砂川市", "歌志内市", "深川市", "富良野市", "登別市", "恵庭市", "伊達市", "北広島市", "石狩市", "北斗市", "当別町", "新篠津村", "松前町", "福島町", "知内町", "木古内町", "七飯町", "鹿部町", "森町", "八雲町", "長万部町", "江差町", "上ノ国町", "厚沢部町", "乙部町", "奥尻町", "今金町", "せたな町", "島牧村", "寿都町", "黒松内町", "蘭越町", "ニセコ町", "真狩村", "留寿都村", "喜茂別町", "京極町", "倶知安町", "共和町", "岩内町", "泊村", "神恵内村", "積丹町", "古平町", "仁木町", "余市町", "赤井川村", "南幌町", "奈井江町", "上砂川町", "由仁町", "長沼町", "栗山町", "月形町", "浦臼町", "新十津川町", "妹背牛町", "秩父別町", "雨竜町", "北竜町", "沼田町", "鷹栖町", "東神楽町", "当麻町", "比布町", "愛別町", "上川町", "東川町", "美瑛町", "上富良野町", "中富良野町", "南富良野町", "占冠村", "和寒町", "剣淵町", "下川町", "美深町", "音威子府村", "中川町", "幌加内町", "増毛町", "小平町", "苫前町", "羽幌町", "初山別村", "遠別町", "天塩町", "幌延町", "猿払村", "浜頓別町", "中頓別町", "枝幸町", "豊富町", "礼文町", "利尻町", "利尻富士町", "美幌町", "津別町", "斜里町", "清里町", "小清水町", "訓子府町", "置戸町", "佐呂間町", "遠軽町", "湧別町", "滝上町", "興部町", "西興部村", "雄武町", "大空町", "豊浦町", "壮瞥町", "白老町", "厚真町", "洞爺湖町", "安平町", "むかわ町", "日高町", "平取町", "新冠町", "浦河町", "様似町", "えりも町", "新ひだか町", "音更町", "士幌町", "上士幌町", "鹿追町", "新得町", "清水町", "芽室町", "中札内村", "更別村", "大樹町", "広尾町", "幕別町", "池田町", "豊頃町", "本別町", "足寄町", "陸別町", "浦幌町", "釧路町", "厚岸町", "浜中町", "標茶町", "弟子屈町", "鶴居村", "白糠町", "別海町", "中標津町", "標津町", "羅臼町"],
     "青森県": ["青森市", "弘前市", "八戸市", "黒石市", "五所川原市", "十和田市", "三沢市", "むつ市", "つがる市", "平川市", "平内町", "今別町", "蓬田村", "外ヶ浜町", "鰺ヶ沢町", "深浦町", "西目屋村", "藤崎町", "大鰐町", "田舎館村", "板柳町", "鶴田町", "中泊町", "野辺地町", "七戸町", "六戸町", "横浜町", "東北町", "六ヶ所村", "おいらせ町", "大間町", "風間浦村", "佐井村", "東通村", "三戸町", "五戸町", "田子町", "南部町", "階上町", "新郷村"],
@@ -156,7 +188,7 @@ const geoData = {
     "宮城県": ["仙台市", "石巻市", "塩竈市", "気仙沼市", "白石市", "名取市", "角田市", "多賀城市", "岩沼市", "登米市", "栗原市", "東松島市", "大崎市", "富谷市", "蔵王町", "七ヶ宿町", "大河原町", "村田町", "柴田町", "川崎町", "丸森町", "亘理町", "山元町", "松島町", "七ヶ浜町", "利府町", "大和町", "大郷町", "大衡村", "色麻町", "加美町", "涌谷町", "美里町", "女川町", "南三陸町"],
     "秋田県": ["秋田市", "能代市", "横手市", "大館市", "男鹿市", "湯沢市", "鹿角市", "由利本荘市", "潟上市", "大仙市", "北秋田市", "仙北市", "小坂町", "上小阿仁村", "藤里町", "三種町", "八峰町", "五城目町", "八郎潟町", "井川町", "大潟村", "美郷町", "羽後町", "東成瀬村"],
     "山形県": ["山形市", "米沢市", "鶴岡市", "酒田市", "新庄市", "寒河江市", "上山市", "村山市", "長井市", "天童市", "東根市", "尾花沢市", "南陽市", "山辺町", "中山町", "河北町", "西川町", "朝日町", "大江町", "大石田町", "金山町", "最上町", "舟形町", "真室川町", "大蔵村", "鮭川村", "戸沢村", "高畠町", "川西町", "小国町", "白鷹町", "飯豊町", "三川町", "庄内町", "遊佐町"],
-    "福島県": ["福島市", "会津若松市", "郡山市", "いわき市", "白河市", "須賀川市", "喜多方市", "相馬市", "二本松市", "田村市", "南相馬市", "伊達市", "本宮市", "桑折町", "国見町", "川俣町", "大玉村", "鏡石町", "天栄村", "下郷町", "檜枝岐村", "只見町", "南会津町", "北塩原村", "西会津町", "磐梯町", "猪苗代町", "会津坂下町", "湯川村", "柳津町", "三島町", "金山町", "昭和村", "会津美里町", "西郷村", "泉崎村", "中島村", "矢吹町", "棚倉町", "矢祭町", "塙町", "鮫川村", "石川町", "玉川村", "平田村", "浅川町", "古殿町", "三春町", "小野町", "広野町", "楢葉町", "富岡町", "川内村", "大熊町", "双葉町", "浪江町", "葛尾村", "新地町", "飯舘村"],
+    "福島県": ["福島市", "会津若松市", "郡山市", "いわき市", "白河市", "須賀川市", "喜多方市", "相馬市", "二本松市", "田村市", "南相馬市", "伊達市", "本宮市", "桑折町", "国見町", "川俣町", "大玉村", "鏡石町", "天栄村", "下郷町", "檜枝岐村", "只見町", "南愛知町", "北塩原村", "西会津町", "磐梯町", "猪苗代町", "会津坂下町", "湯川村", "柳津町", "三島町", "金山町", "昭和村", "会津美里町", "西郷村", "泉崎村", "中島村", "矢吹町", "棚倉町", "矢祭町", "塙町", "鮫川村", "石川町", "玉川村", "平田村", "浅川町", "古殿町", "三春町", "小野町", "広野町", "楢葉町", "富岡町", "川内村", "大熊町", "双葉町", "浪江町", "葛尾村", "新地町", "飯舘村"],
     "茨城県": ["水戸市", "日立市", "土浦市", "古河市", "石岡市", "結城市", "龍ケ崎市", "下妻市", "常総市", "常陸太田市", "高萩市", "北茨城市", "笠間市", "取手市", "牛久市", "つくば市", "ひたちなか市", "鹿嶋市", "潮来市", "守谷市", "常陸大宮市", "那珂市", "筑西市", "坂東市", "稲敷市", "かすみがうら市", "桜川市", "神栖市", "行方市", "鉾田市", "つくばみらい市", "小美玉市", "茨城町", "大洗町", "城里町", "東海村", "大子町", "美浦村", "阿見町", "河内町", "八千代町", "五霞町", "境町", "利根町"],
     "栃木県": ["宇都宮市", "足利市", "栃木市", "佐野市", "鹿沼市", "日光市", "小山市", "真岡市", "大田原市", "矢板市", "那須塩原市", "さくら市", "那須烏山市", "下野市", "上三川町", "益子町", "茂木町", "市貝町", "芳賀町", "壬生町", "野木町", "塩谷町", "高根沢町", "那須町", "那珂川町"],
     "群馬県": ["前橋市", "高崎市", "桐生市", "伊勢崎市", "太田市", "沼田市", "館林市", "渋川市", "藤岡市", "富岡市", "安中市", "みどり市", "榛東村", "吉岡町", "上野村", "神流町", "下仁田町", "南牧村", "甘楽町", "中之条町", "長野原町", "嬬恋村", "草津町", "高山村", "東吾妻町", "片品村", "川場村", "昭和村", "みなかみ町", "玉村町", "板倉町", "明和町", "千代田町", "大泉町", "邑楽町"],
@@ -224,20 +256,33 @@ Object.keys(regions).forEach(regName => {
     prefContainer.appendChild(block);
 });
 
-// --- イベント ---
+// --- イベントリスナーの統一管理 ---
 document.getElementById('selectAll').addEventListener('change', (e) => {
     document.querySelectorAll('.pref-check, .region-select').forEach(cb => cb.checked = e.target.checked);
-    generateKeywords();
+    handleOptionChange();
 });
 
 document.querySelectorAll('.region-select').forEach(regCb => {
     regCb.addEventListener('change', (e) => {
         document.querySelectorAll(`.pref-check[data-region="${e.target.dataset.region}"]`).forEach(cb => cb.checked = e.target.checked);
-        generateKeywords();
+        handleOptionChange();
     });
 });
 
-document.querySelectorAll('input, select').forEach(el => el.addEventListener('change', generateKeywords));
+// 入稿オプション・末尾削除・粒度等の変更時に呼ばれる
+function handleOptionChange() {
+    generateKeywords();
+    
+    // 掛け合わせツールが表示されている場合のみ、BOX1の中身も最新のエリアリストに同期
+    if (document.getElementById('combinerOverlay').style.display === 'flex') {
+        syncBox1FromOutput(); // これを追加
+        runCombine();
+    }
+}
+
+document.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('change', handleOptionChange);
+});
 
 // --- 変換ロジック ---
 function cleanName(name, isStrip) {
@@ -275,24 +320,74 @@ function generateKeywords() {
         });
     });
 
-    const finalKW = Array.from(uniqueKeywords).map(kw => {
-        if (matchType === 'exact') return `[${kw}]`;
-        if (matchType === 'phrase') return `"${kw}"`;
-        return kw;
-    });
-
+    const finalKW = Array.from(uniqueKeywords).map(kw => formatMatch(kw, matchType));
     document.getElementById('output').value = finalKW.join('\n');
     document.getElementById('count').innerText = finalKW.length.toLocaleString();
     document.getElementById('muniCount').innerText = selectedCount.toLocaleString();
 }
 
-function copyToClipboard() {
-    const textarea = document.getElementById('output');
+function formatMatch(kw, type) {
+    if (!kw.trim()) return "";
+    if (type === 'exact') return `[${kw}]`;
+    if (type === 'phrase') return `"${kw}"`;
+    return kw;
+}
+
+// --- 掛け合わせツール機能 ---
+function syncBox1FromOutput() {
+    const outputText = document.getElementById('output').value;
+    // マッチタイプ記号 [] "" を剥がして BOX1 に入れる（末尾削除設定は反映済みの状態）
+    const rawLines = outputText.replace(/[\[\]\"]/g, '');
+    document.getElementById('box1').value = rawLines;
+}
+
+function openCombiner() {
+    syncBox1FromOutput();
+    document.getElementById('combinerOverlay').style.display = 'flex';
+    runCombine();
+}
+
+function closeCombiner() {
+    document.getElementById('combinerOverlay').style.display = 'none';
+}
+
+function runCombine() {
+    const box1 = document.getElementById('box1').value.split('\n').map(s => s.trim()).filter(s => s);
+    const box2 = document.getElementById('box2').value.split('\n').map(s => s.trim()).filter(s => s);
+    const box3 = document.getElementById('box3').value.split('\n').map(s => s.trim()).filter(s => s);
+    const matchType = document.getElementById('matchType').value;
+
+    let results = [];
+
+    box1.forEach(w1 => {
+        if (box2.length === 0 && box3.length === 0) {
+            results.push(w1);
+        } else if (box2.length > 0 && box3.length === 0) {
+            box2.forEach(w2 => results.push(`${w1} ${w2}`));
+        } else if (box2.length === 0 && box3.length > 0) {
+            box3.forEach(w3 => results.push(`${w1} ${w3}`));
+        } else {
+            box2.forEach(w2 => {
+                box3.forEach(w3 => {
+                    results.push(`${w1} ${w2} ${w3}`);
+                });
+            });
+        }
+    });
+
+    const finalResults = results.map(kw => formatMatch(kw, matchType));
+    document.getElementById('combineOutput').value = finalResults.join('\n');
+    document.getElementById('combineCount').innerText = finalResults.length.toLocaleString();
+}
+
+function copyToClipboard(elementId) {
+    const textarea = document.getElementById(elementId);
     if (!textarea.value) return;
     textarea.select();
     document.execCommand('copy');
     alert('コピーしました！');
 }
 </script>
+
 </body>
 </html>
